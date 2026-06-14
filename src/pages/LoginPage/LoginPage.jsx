@@ -1,4 +1,5 @@
 import { Container, LeftPanel, RightPanel, Form, Button } from './LoginPage.js';
+import { Link } from 'react-router-dom';
 
 export default function LoginPage() {
   return (
@@ -10,7 +11,7 @@ export default function LoginPage() {
           <input type="password" placeholder="Senha" />
           <Button>Entrar</Button>
         </Form>
-        <span><a href="/register">Ainda não tenho uma conta</a></span>
+        <span><Link to="/register">Ainda não tenho uma conta</Link></span>
       </LeftPanel>
 
       <RightPanel>

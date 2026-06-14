@@ -29,12 +29,9 @@ export const LeftPanel = styled.div`
     text-align: end;
     margin-top: 20px;
     font-size: 14px;
-    
-    a {
-      color: #FFFFFF;
-    }
   }
 `;
+
 
 export const RightPanel = styled.div`
   flex: 1;

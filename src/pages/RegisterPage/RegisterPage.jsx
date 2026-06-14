@@ -1,4 +1,5 @@
 ﻿import { Container, LeftPanel, RightPanel, Form, Button } from './RegisterPage.JS'
+import { Link } from 'react-router-dom';
 
 export default function RegisterPage() {
   return (
@@ -12,7 +13,7 @@ export default function RegisterPage() {
               <input type="password" placeholder="Confirmação de senha" />
               <Button>Entrar</Button>
             </Form>
-            <span><a href="/login">Já tenho uma conta.</a></span>
+            <span><Link to="/login">Já tenho uma conta.</Link></span>
           </LeftPanel>
     
           <RightPanel>
