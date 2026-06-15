@@ -3,6 +3,7 @@ import LoginPage from "../pages/LoginPage/LoginPage.jsx";
 import RegisterPage from "../pages/RegisterPage/RegisterPage.jsx";
 import DashboardPage from "../pages/DashboardPage/DashboardPage.jsx"; 
 import HomePage from "../pages/HomePage/HomePage.jsx";
+import OnboardingPage from "../pages/OnboardingPage/OnboardingPage.jsx";
 
 export default function App() {
   return (
@@ -11,6 +12,7 @@ export default function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/dashboard" element={<DashboardPage />} />
+        <Route path="/onboarding" element={<OnboardingPage />} />
         <Route path="/" element={<HomePage />} />
       </Routes>
     </Router>
