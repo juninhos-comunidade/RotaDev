@@ -1,4 +1,5 @@
 import styled from 'styled-components';
+import { Link } from 'react-router-dom';
 
 export const Container = styled.div`
   display: flex;
@@ -36,6 +37,16 @@ export const LeftPanel = styled.div`
   }
 `;
 
+export const ToRegister = styled(Link)`
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 14px;
+
+  &:hover {
+    text-decoration: underline;
+  }
+`;
+
 export const RightPanel = styled.div`
   flex: 1;
   background: url('./src/assets/image-login-page.jpg') no-repeat center center;
@@ -59,6 +70,7 @@ export const Form = styled.form`
     border-radius: 6px;
     border: 1px solid #ccc;
     font-size: 16px;
+    outline: none;
   }
 `;
 

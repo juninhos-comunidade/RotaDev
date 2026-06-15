@@ -1,4 +1,5 @@
-import styled from 'styled-components';
+import styled from "styled-components";
+import { Link } from "react-router-dom";
 
 export const Container = styled.div`
   display: flex;
@@ -8,9 +9,13 @@ export const Container = styled.div`
 `;
 
 export const LeftPanel = styled.div`
-  color: #FFFFFF;
+  color: #ffffff;
   flex: 1;
-  background: linear-gradient(45deg, #0D0B14 0%, #382054 100% ) ; /* cor visível para teste */
+  background: linear-gradient(
+    45deg,
+    #0d0b14 0%,
+    #382054 100%
+  ); /* cor visível para teste */
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -32,10 +37,19 @@ export const LeftPanel = styled.div`
   }
 `;
 
+export const ToLogin = styled(Link)`
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 14px;
+
+  &:hover {
+    text-decoration: underline;
+  }
+`;
 
 export const RightPanel = styled.div`
   flex: 1;
-  background: url('./src/assets/image-login-page.jpg') no-repeat center center;
+  background: url("./src/assets/image-login-page.jpg") no-repeat center center;
   background-size: cover;
   width: 100%;
   min-height: 100vh;
@@ -56,6 +70,7 @@ export const Form = styled.form`
     border-radius: 6px;
     border: 1px solid #ccc;
     font-size: 16px;
+    outline: none;
   }
 `;
 
