@@ -54,7 +54,8 @@ const questions = [
         value: "basic",
         icon: "💻",
         title: "Já sei o básico",
-        description: "Conheço algumas tecnologias, mas ainda preciso de direção.",
+        description:
+          "Conheço algumas tecnologias, mas ainda preciso de direção.",
       },
       {
         value: "intermediate",
@@ -100,7 +101,8 @@ const questions = [
         value: "backend",
         icon: "⚙️",
         title: "Melhorar no Back-end",
-        description: "Quero aprender APIs, banco de dados e lógica de servidor.",
+        description:
+          "Quero aprender APIs, banco de dados e lógica de servidor.",
       },
       {
         value: "fullstack",
@@ -420,7 +422,7 @@ export default function OnboardingPage() {
     }
 
     const selectedOption = question.options?.find(
-      (option) => option.value === answer
+      (option) => option.value === answer,
     );
 
     return selectedOption ? [selectedOption.title] : [];
@@ -434,9 +436,7 @@ export default function OnboardingPage() {
 
           <Badge>Onboarding inteligente</Badge>
 
-          <Title>
-            Vamos montar sua primeira rota de estudos.
-          </Title>
+          <Title>Vamos montar sua primeira rota de estudos.</Title>
 
           <Subtitle>
             Responda algumas perguntas rápidas para a IA entender seu momento,
@@ -517,7 +517,7 @@ export default function OnboardingPage() {
                     onClick={() => handleSelect(currentQuestion, option.value)}
                     aria-pressed={isOptionSelected(
                       currentQuestion,
-                      option.value
+                      option.value,
                     )}
                   >
                     <OptionIcon>{option.icon}</OptionIcon>
@@ -550,9 +550,7 @@ export default function OnboardingPage() {
             )}
 
             {currentQuestion.type === "multiple" && (
-              <HelperText>
-                Você pode selecionar mais de uma opção.
-              </HelperText>
+              <HelperText>Você pode selecionar mais de uma opção.</HelperText>
             )}
 
             {currentQuestion.type === "text" && (
