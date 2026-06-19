@@ -32,6 +32,8 @@
 
 
 import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth, getAuthErrorMessage } from "../../contexts/AuthContext.jsx";
 import {
   Container,
   Content,
@@ -72,6 +74,9 @@ import {
 } from "./RegisterPage.js";
 
 export default function RegisterPage() {
+  const navigate = useNavigate();
+  const { register, loginWithGoogle } = useAuth();
+
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -133,17 +138,18 @@ export default function RegisterPage() {
 
     if (!formData.password.trim()) {
       newErrors.password = "Crie uma senha para proteger sua conta.";
-    }
-
-    if (formData.password && formData.password.length < 8) {
+    } else if (formData.password.length < 8) {
       newErrors.password = "A senha precisa ter pelo menos 8 caracteres.";
-    }
-
-    if (
-      formData.password &&
-      (!/[A-Za-z]/.test(formData.password) || !/[0-9]/.test(formData.password))
-    ) {
-      newErrors.password = "Use letras e números para criar uma senha mais segura.";
+    } else if (formData.password.length > 32) {
+      newErrors.password = "A senha pode ter no máximo 32 caracteres.";
+    } else if (!/[a-z]/.test(formData.password)) {
+      newErrors.password = "A senha precisa ter pelo menos uma letra minúscula.";
+    } else if (!/[A-Z]/.test(formData.password)) {
+      newErrors.password = "A senha precisa ter pelo menos uma letra maiúscula.";
+    } else if (!/[0-9]/.test(formData.password)) {
+      newErrors.password = "A senha precisa ter pelo menos um número.";
+    } else if (!/[^A-Za-z0-9]/.test(formData.password)) {
+      newErrors.password = "A senha precisa ter pelo menos um símbolo (ex.: !@#$%).";
     }
 
     if (!formData.confirmPassword.trim()) {
@@ -175,29 +181,20 @@ export default function RegisterPage() {
     try {
       setIsLoading(true);
 
-      const registerData = {
+      await register({
         name: formData.name,
         email: formData.email,
         password: formData.password,
-        createdAt: new Date().toISOString(),
-      };
-
-      console.log("Cadastro com e-mail e senha:", registerData);
-
-      // Aqui futuramente você conecta com Firebase Authentication:
-      // await createUserWithEmailAndPassword(auth, formData.email, formData.password);
-      // await updateProfile(auth.currentUser, { displayName: formData.name });
+      });
 
       setSuccessMessage("Conta criada com sucesso! Agora vamos montar sua primeira rota.");
 
-      // Depois do cadastro, você pode redirecionar:
-      // navigate("/onboarding");
+      navigate("/onboarding", { replace: true });
     } catch (error) {
       console.error(error);
 
       setErrors({
-        general:
-          "Não foi possível criar sua conta. Verifique os dados e tente novamente.",
+        general: getAuthErrorMessage(error),
       });
     } finally {
       setIsLoading(false);
@@ -208,21 +205,16 @@ export default function RegisterPage() {
     try {
       setIsLoading(true);
 
-      console.log("Criar conta com Google");
-
-      // Aqui futuramente você conecta com Firebase Authentication:
-      // const provider = new GoogleAuthProvider();
-      // await signInWithPopup(auth, provider);
+      await loginWithGoogle();
 
       setSuccessMessage("Conta criada com Google! Agora vamos montar sua primeira rota.");
 
-      // Depois do cadastro, você pode redirecionar:
-      // navigate("/onboarding");
+      navigate("/onboarding", { replace: true });
     } catch (error) {
       console.error(error);
 
       setErrors({
-        general: "Não foi possível criar conta com Google. Tente novamente.",
+        general: getAuthErrorMessage(error),
       });
     } finally {
       setIsLoading(false);
@@ -362,7 +354,7 @@ export default function RegisterPage() {
                 </InputWrapper>
 
                 <PasswordHint>
-                  Use pelo menos 8 caracteres, com letras e números.
+                  De 8 a 32 caracteres, com letra maiúscula, minúscula, número e símbolo.
                 </PasswordHint>
 
                 {errors.password && (

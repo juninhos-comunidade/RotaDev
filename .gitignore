@@ -12,6 +12,19 @@ dist
 dist-ssr
 *.local
 
+# Variáveis de ambiente (mantém o .env.example versionado)
+.env
+.env.*
+!.env.example
+
+# Python (backend)
+__pycache__/
+*.py[cod]
+*.pyc
+venv/
+.venv/
+backend/venv/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

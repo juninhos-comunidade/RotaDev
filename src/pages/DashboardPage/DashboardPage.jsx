@@ -1,4 +1,6 @@
 ﻿import { useMemo, useState } from "react";
+import { useAuth } from "../../contexts/AuthContext.jsx";
+import { loadTrail } from "../../services/trailStorage.js";
 import {
   Container,
   Layout,
@@ -59,23 +61,56 @@ import {
   BadgeContent,
   BadgeTitle,
   BadgeText,
-  ProjectCard,
-  ProjectTop,
-  ProjectTitle,
-  ProjectText,
+  Tabs,
+  TabButton,
+  ProjectsWrapper,
+  ProjectDetailCard,
+  ProjectDetailTop,
+  ProjectDetailTitle,
+  DifficultyBadge,
+  ProjectDesc,
+  TechRow,
+  TechChip,
+  ProjectBlock,
+  BlockLabel,
+  BulletList,
+  Bullet,
+  StepList,
+  BonusBlock,
   QuickActions,
   QuickAction,
   Toast,
   EmptyText,
 } from "./DashboardPage.js";
 
-const user = {
-  name: "Queiroz",
-  email: "queiroz@email.com",
-  avatar: "Q",
-};
+// Converte a trilha gerada pela IA (salva no onboarding/nova trilha) para o
+// formato que o Dashboard exibe. Retorna null se não houver trilha salva.
+function mapStoredTrail(stored) {
+  const trail = stored?.trail;
 
-const initialTrail = {
+  if (!trail || !Array.isArray(trail.modules)) {
+    return null;
+  }
+
+  return {
+    id: "generated-trail",
+    title: trail.title,
+    description: trail.description,
+    estimatedTime: `${trail.total_weeks} semanas`,
+    level: trail.level,
+    technologies: trail.technologies || [],
+    projects: trail.projects || [],
+    finalProject: trail.final_project || null,
+    steps: trail.modules.map((module) => ({
+      id: module.week,
+      title: `Semana ${module.week} · ${module.title}`,
+      meta: module.goal,
+      completed: false,
+    })),
+  };
+}
+
+const defaultTrail = {
   id: "trail-react-frontend",
   title: "Trilha Front-end com React",
   description:
@@ -116,7 +151,7 @@ const initialTrail = {
   ],
 };
 
-const interests = [
+const defaultInterests = [
   "React",
   "JavaScript",
   "CSS",
@@ -125,20 +160,91 @@ const interests = [
   "Projetos práticos",
 ];
 
-const projects = [
+const defaultProjects = [
   {
     title: "Dashboard de estudos",
-    text: "Crie uma tela com cards, progresso e lista de tarefas concluídas.",
+    description:
+      "Uma tela com cards, barra de progresso e lista de tarefas concluídas.",
+    difficulty: "iniciante",
+    technologies: ["HTML", "CSS", "JavaScript"],
+    objective:
+      "Praticar layout com cards, manipulação do DOM e estado simples na tela.",
+    requirements: [
+      "Cards de estatísticas (etapas, progresso, badges)",
+      "Lista de tarefas com marcar como concluída",
+      "Barra de progresso que atualiza conforme conclui tarefas",
+    ],
+    steps: [
+      "Crie a estrutura HTML com as seções (cards, lista, progresso).",
+      "Estilize com CSS usando flexbox/grid para os cards.",
+      "Implemente a marcação de tarefas concluídas com JavaScript.",
+      "Atualize a barra de progresso ao concluir cada tarefa.",
+      "Suba no GitHub com um README explicando o projeto.",
+    ],
+    deliverables: [
+      "Repositório no GitHub com o código",
+      "README com descrição e print da tela",
+    ],
+    bonus: ["Salvar as tarefas no localStorage", "Adicionar tema claro/escuro"],
   },
   {
-    title: "Página de login com React",
-    text: "Monte autenticação visual com validação de campos e estados.",
+    title: "Página de login com validação",
+    description:
+      "Tela de autenticação com validação de campos e estados de erro/sucesso.",
+    difficulty: "iniciante",
+    technologies: ["React", "CSS"],
+    objective:
+      "Praticar formulários controlados, validação e feedback visual ao usuário.",
+    requirements: [
+      "Campos de e-mail e senha com validação",
+      "Mensagens de erro por campo",
+      "Botão desabilitado enquanto o formulário é inválido",
+    ],
+    steps: [
+      "Crie o componente do formulário com estado controlado.",
+      "Implemente a validação de e-mail e senha.",
+      "Exiba mensagens de erro abaixo de cada campo.",
+      "Adicione estado de carregando ao enviar.",
+      "Versione no GitHub com README.",
+    ],
+    deliverables: [
+      "Componente de login funcional",
+      "Validações cobrindo os casos principais",
+    ],
+    bonus: ["Mostrar/ocultar senha", "Integrar com uma API de autenticação"],
   },
 ];
 
 export default function DashboardPage() {
-  const [trail, setTrail] = useState(initialTrail);
+  const { user: authUser } = useAuth();
+
+  const user = useMemo(() => {
+    const displayName =
+      authUser?.displayName || authUser?.email?.split("@")[0] || "Dev";
+
+    return {
+      name: displayName,
+      email: authUser?.email || "",
+      avatar: displayName.charAt(0).toUpperCase(),
+    };
+  }, [authUser]);
+
+  // Carrega a trilha gerada pela IA (se houver) uma única vez ao montar a página.
+  const storedTrail = useMemo(() => mapStoredTrail(loadTrail()), []);
+
+  const [trail, setTrail] = useState(storedTrail || defaultTrail);
   const [toast, setToast] = useState("");
+  const [activeTab, setActiveTab] = useState("trilha");
+
+  const interests = useMemo(() => {
+    return storedTrail?.technologies?.length
+      ? storedTrail.technologies
+      : defaultInterests;
+  }, [storedTrail]);
+
+  const projects = useMemo(() => {
+    return storedTrail?.projects?.length ? storedTrail.projects : defaultProjects;
+  }, [storedTrail]);
 
   const completedSteps = useMemo(() => {
     return trail.steps.filter((step) => step.completed).length;
@@ -362,75 +468,151 @@ export default function DashboardPage() {
 
           <DashboardGrid>
             <MainColumn>
-              <TrailCard>
-                <TrailHeader>
-                  <TrailInfo>
-                    <SectionHeader>
-                      <SectionTitle>{trail.title}</SectionTitle>
+              <Tabs>
+                <TabButton
+                  type="button"
+                  $active={activeTab === "trilha"}
+                  onClick={() => setActiveTab("trilha")}
+                >
+                  Trilha
+                </TabButton>
 
-                      <SectionDescription>
-                        {trail.description}
-                      </SectionDescription>
-                    </SectionHeader>
+                <TabButton
+                  type="button"
+                  $active={activeTab === "projetos"}
+                  onClick={() => setActiveTab("projetos")}
+                >
+                  Projetos práticos
+                </TabButton>
+              </Tabs>
 
-                    <TrailDescription>
-                      Nível: <strong>{trail.level}</strong> · Duração:{" "}
-                      <strong>{trail.estimatedTime}</strong>
-                    </TrailDescription>
-                  </TrailInfo>
+              {activeTab === "trilha" && (
+                <TrailCard>
+                  <TrailHeader>
+                    <TrailInfo>
+                      <SectionHeader>
+                        <SectionTitle>{trail.title}</SectionTitle>
 
-                  <SecondaryLink to="/trilhas/nova">
-                    Regenerar trilha
-                  </SecondaryLink>
-                </TrailHeader>
+                        <SectionDescription>
+                          {trail.description}
+                        </SectionDescription>
+                      </SectionHeader>
 
-                <StepsList>
-                  {trail.steps.map((step) => (
-                    <StepItem key={step.id} $completed={step.completed}>
-                      <StepStatus $completed={step.completed}>
-                        {step.completed ? "✓" : step.id}
-                      </StepStatus>
+                      <TrailDescription>
+                        Nível: <strong>{trail.level}</strong> · Duração:{" "}
+                        <strong>{trail.estimatedTime}</strong>
+                      </TrailDescription>
+                    </TrailInfo>
 
-                      <StepContent>
-                        <StepTitle>{step.title}</StepTitle>
-                        <StepMeta>{step.meta}</StepMeta>
-                      </StepContent>
+                    <SecondaryLink to="/new-trail">
+                      Regenerar trilha
+                    </SecondaryLink>
+                  </TrailHeader>
 
-                      <StepButton
-                        type="button"
-                        $completed={step.completed}
-                        disabled={step.completed}
-                        onClick={() => handleCompleteStep(step.id)}
-                      >
-                        {step.completed ? "Concluída" : "Marcar como concluída"}
-                      </StepButton>
-                    </StepItem>
+                  <StepsList>
+                    {trail.steps.map((step) => (
+                      <StepItem key={step.id} $completed={step.completed}>
+                        <StepStatus $completed={step.completed}>
+                          {step.completed ? "✓" : step.id}
+                        </StepStatus>
+
+                        <StepContent>
+                          <StepTitle>{step.title}</StepTitle>
+                          <StepMeta>{step.meta}</StepMeta>
+                        </StepContent>
+
+                        <StepButton
+                          type="button"
+                          $completed={step.completed}
+                          disabled={step.completed}
+                          onClick={() => handleCompleteStep(step.id)}
+                        >
+                          {step.completed
+                            ? "Concluída"
+                            : "Marcar como concluída"}
+                        </StepButton>
+                      </StepItem>
+                    ))}
+                  </StepsList>
+                </TrailCard>
+              )}
+
+              {activeTab === "projetos" && (
+                <ProjectsWrapper>
+                  {projects.map((project) => (
+                    <ProjectDetailCard key={project.title}>
+                      <ProjectDetailTop>
+                        <ProjectDetailTitle>{project.title}</ProjectDetailTitle>
+
+                        {project.difficulty && (
+                          <DifficultyBadge>{project.difficulty}</DifficultyBadge>
+                        )}
+                      </ProjectDetailTop>
+
+                      <ProjectDesc>{project.description}</ProjectDesc>
+
+                      {project.technologies?.length > 0 && (
+                        <TechRow>
+                          {project.technologies.map((tech) => (
+                            <TechChip key={tech}>{tech}</TechChip>
+                          ))}
+                        </TechRow>
+                      )}
+
+                      {project.objective && (
+                        <ProjectBlock>
+                          <BlockLabel>Objetivo</BlockLabel>
+                          <ProjectDesc>{project.objective}</ProjectDesc>
+                        </ProjectBlock>
+                      )}
+
+                      {project.requirements?.length > 0 && (
+                        <ProjectBlock>
+                          <BlockLabel>Requisitos</BlockLabel>
+                          <BulletList>
+                            {project.requirements.map((item) => (
+                              <Bullet key={item}>{item}</Bullet>
+                            ))}
+                          </BulletList>
+                        </ProjectBlock>
+                      )}
+
+                      {project.steps?.length > 0 && (
+                        <ProjectBlock>
+                          <BlockLabel>Como construir (passo a passo)</BlockLabel>
+                          <StepList>
+                            {project.steps.map((item) => (
+                              <li key={item}>{item}</li>
+                            ))}
+                          </StepList>
+                        </ProjectBlock>
+                      )}
+
+                      {project.deliverables?.length > 0 && (
+                        <ProjectBlock>
+                          <BlockLabel>Entregáveis (pronto quando...)</BlockLabel>
+                          <BulletList>
+                            {project.deliverables.map((item) => (
+                              <Bullet key={item}>{item}</Bullet>
+                            ))}
+                          </BulletList>
+                        </ProjectBlock>
+                      )}
+
+                      {project.bonus?.length > 0 && (
+                        <BonusBlock>
+                          <BlockLabel>Desafios extras</BlockLabel>
+                          <BulletList>
+                            {project.bonus.map((item) => (
+                              <Bullet key={item}>{item}</Bullet>
+                            ))}
+                          </BulletList>
+                        </BonusBlock>
+                      )}
+                    </ProjectDetailCard>
                   ))}
-                </StepsList>
-              </TrailCard>
-
-              <InfoCard>
-                <SectionHeader>
-                  <SectionTitle>Projetos práticos sugeridos</SectionTitle>
-
-                  <SectionDescription>
-                    Projetos relacionados à sua trilha para transformar estudo
-                    em portfólio.
-                  </SectionDescription>
-                </SectionHeader>
-
-                {projects.map((project) => (
-                  <ProjectCard key={project.title}>
-                    <ProjectTop>
-                      <span>Projeto</span>
-                    </ProjectTop>
-
-                    <ProjectTitle>{project.title}</ProjectTitle>
-
-                    <ProjectText>{project.text}</ProjectText>
-                  </ProjectCard>
-                ))}
-              </InfoCard>
+                </ProjectsWrapper>
+              )}
             </MainColumn>
 
             <SideColumn>

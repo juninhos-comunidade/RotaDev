@@ -1,4 +1,7 @@
 import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { generateTrail } from "../../services/api.js";
+import { saveTrail } from "../../services/trailStorage.js";
 import {
   Container,
   Content,
@@ -303,6 +306,9 @@ const questions = [
 ];
 
 export default function OnboardingPage() {
+  const navigate = useNavigate();
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const [currentStep, setCurrentStep] = useState(0);
   const [answers, setAnswers] = useState({
     level: "",
@@ -377,7 +383,7 @@ export default function OnboardingPage() {
   }
 
   function handleNextStep() {
-    if (!isCurrentStepValid()) return;
+    if (!isCurrentStepValid() || isGenerating) return;
 
     if (isLastStep) {
       handleSubmit();
@@ -393,20 +399,46 @@ export default function OnboardingPage() {
     setCurrentStep((prevStep) => prevStep - 1);
   }
 
-  function handleSubmit() {
-    const onboardingData = {
-      ...answers,
-      createdAt: new Date().toISOString(),
-    };
+  async function handleSubmit() {
+    try {
+      setIsGenerating(true);
+      setSubmitError("");
 
-    console.log("Dados do onboarding:", onboardingData);
+      // Monta as áreas de interesse para enriquecer o contexto enviado à IA.
+      const areaLabels = getSelectedLabels("areas");
+      const techLabels = getSelectedLabels("technologies");
 
-    alert("Onboarding concluído! Agora você pode gerar sua trilha com IA.");
+      const extraContext = [
+        answers.extraContext,
+        areaLabels.length ? `Áreas de interesse: ${areaLabels.join(", ")}.` : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
 
-    // Aqui futuramente você pode:
-    // 1. Salvar no Firestore
-    // 2. Chamar sua API de IA
-    // 3. Redirecionar para /dashboard ou /trilhas/nova
+      // Converte os códigos do onboarding em rótulos legíveis para a IA.
+      const formData = {
+        goal: getSelectedLabels("goal")[0] || answers.goal,
+        level: getSelectedLabels("level")[0] || answers.level,
+        technologies: techLabels.length ? techLabels : answers.technologies,
+        studyTime: getSelectedLabels("studyTime")[0] || answers.studyTime,
+        learningStyle: getSelectedLabels("learningStyle")[0] || answers.learningStyle,
+        extraContext,
+      };
+
+      const response = await generateTrail(formData);
+
+      saveTrail(response);
+
+      navigate("/dashboard", { replace: true });
+    } catch (error) {
+      console.error(error);
+
+      setSubmitError(
+        "Não foi possível gerar sua trilha agora. Verifique se o servidor está ativo e tente novamente.",
+      );
+    } finally {
+      setIsGenerating(false);
+    }
   }
 
   function getSelectedLabels(questionId) {
@@ -560,11 +592,13 @@ export default function OnboardingPage() {
               </HelperText>
             )}
 
+            {submitError && <HelperText>⚠️ {submitError}</HelperText>}
+
             <Actions>
               <BackButton
                 type="button"
                 onClick={handlePreviousStep}
-                disabled={currentStep === 0}
+                disabled={currentStep === 0 || isGenerating}
               >
                 Voltar
               </BackButton>
@@ -572,9 +606,13 @@ export default function OnboardingPage() {
               <NextButton
                 type="button"
                 onClick={handleNextStep}
-                disabled={!isCurrentStepValid()}
+                disabled={!isCurrentStepValid() || isGenerating}
               >
-                {isLastStep ? "Finalizar onboarding" : "Continuar"}
+                {isGenerating
+                  ? "Gerando sua trilha..."
+                  : isLastStep
+                    ? "Finalizar e gerar trilha"
+                    : "Continuar"}
               </NextButton>
             </Actions>
           </QuestionCard>

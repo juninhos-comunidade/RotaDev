@@ -721,6 +721,159 @@ export const ProjectText = styled.p`
   line-height: 1.6;
 `;
 
+export const Tabs = styled.div`
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.5);
+`;
+
+export const TabButton = styled.button`
+  flex: 1;
+  padding: 11px 14px;
+  border: none;
+  border-radius: 12px;
+  background: ${({ $active }) =>
+    $active ? "rgba(124, 58, 237, 0.22)" : "transparent"};
+  color: ${({ $active }) => ($active ? "#ffffff" : "#94a3b8")};
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+
+  &:hover {
+    color: #ffffff;
+  }
+`;
+
+export const ProjectsWrapper = styled.div`
+  display: grid;
+  gap: 14px;
+`;
+
+export const ProjectDetailCard = styled.article`
+  padding: 20px;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 20px;
+  background: rgba(15, 23, 42, 0.5);
+`;
+
+export const ProjectDetailTop = styled.div`
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+`;
+
+export const ProjectDetailTitle = styled.h3`
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+`;
+
+export const DifficultyBadge = styled.span`
+  flex-shrink: 0;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(124, 58, 237, 0.16);
+  color: #ddd6fe;
+  font-size: 11px;
+  font-weight: 900;
+  text-transform: capitalize;
+`;
+
+export const ProjectDesc = styled.p`
+  color: #cbd5e1;
+  font-size: 13px;
+  line-height: 1.6;
+  margin-bottom: 12px;
+`;
+
+export const TechRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+`;
+
+export const TechChip = styled.span`
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.1);
+  color: #bbf7d0;
+  font-size: 11px;
+  font-weight: 800;
+`;
+
+export const ProjectBlock = styled.div`
+  margin-top: 12px;
+`;
+
+export const BlockLabel = styled.h4`
+  color: #a7f3d0;
+  font-size: 12px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+`;
+
+export const BulletList = styled.ul`
+  list-style: none;
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+`;
+
+export const Bullet = styled.li`
+  position: relative;
+  padding-left: 18px;
+  color: #cbd5e1;
+  font-size: 13px;
+  line-height: 1.5;
+
+  &::before {
+    content: "▹";
+    position: absolute;
+    left: 0;
+    color: #7c3aed;
+  }
+`;
+
+export const StepList = styled.ol`
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+
+  li {
+    color: #e2e8f0;
+    font-size: 13px;
+    line-height: 1.5;
+
+    &::marker {
+      color: #a78bfa;
+      font-weight: 900;
+    }
+  }
+`;
+
+export const BonusBlock = styled.div`
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-left: 3px solid rgba(124, 58, 237, 0.5);
+  border-radius: 6px;
+  background: rgba(124, 58, 237, 0.07);
+`;
+
 export const QuickActions = styled.div`
   display: grid;
   gap: 10px;

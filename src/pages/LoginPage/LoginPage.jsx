@@ -22,6 +22,8 @@ export default function LoginPage() {
 }*/
 
 import { useMemo, useState } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
+import { useAuth, getAuthErrorMessage } from "../../contexts/AuthContext.jsx";
 import {
   Container,
   Content,
@@ -60,6 +62,13 @@ import {
 } from "./LoginPage.js";
 
 export default function LoginPage() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { login, loginWithGoogle } = useAuth();
+
+  // Para onde redirecionar após o login (rota que o usuário tentou acessar, ou dashboard).
+  const redirectTo = location.state?.from?.pathname ?? "/dashboard";
+
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -121,26 +130,18 @@ export default function LoginPage() {
     try {
       setIsLoading(true);
 
-      const loginData = {
+      await login({
         email: formData.email,
         password: formData.password,
         remember: formData.remember,
-      };
+      });
 
-      console.log("Login com e-mail e senha:", loginData);
-
-      // Aqui futuramente você conecta com Firebase Authentication:
-      // await signInWithEmailAndPassword(auth, formData.email, formData.password);
-
-      alert("Login realizado com sucesso!");
-
-      // Depois do login, você pode redirecionar:
-      // navigate("/dashboard");
+      navigate(redirectTo, { replace: true });
     } catch (error) {
       console.error(error);
 
       setErrors({
-        general: "Não foi possível entrar. Verifique seus dados e tente novamente.",
+        general: getAuthErrorMessage(error),
       });
     } finally {
       setIsLoading(false);
@@ -151,21 +152,14 @@ export default function LoginPage() {
     try {
       setIsLoading(true);
 
-      console.log("Entrar com Google");
+      await loginWithGoogle();
 
-      // Aqui futuramente você conecta com Firebase Authentication:
-      // const provider = new GoogleAuthProvider();
-      // await signInWithPopup(auth, provider);
-
-      alert("Login com Google realizado com sucesso!");
-
-      // Depois do login, você pode redirecionar:
-      // navigate("/dashboard");
+      navigate(redirectTo, { replace: true });
     } catch (error) {
       console.error(error);
 
       setErrors({
-        general: "Não foi possível entrar com Google. Tente novamente.",
+        general: getAuthErrorMessage(error),
       });
     } finally {
       setIsLoading(false);

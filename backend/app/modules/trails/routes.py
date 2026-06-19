@@ -5,12 +5,20 @@ from app.modules.trails.service import (
     calculate_progress,
     complete_step,
 )
+from app.modules.trails.schemas import TrailRequest, GenerateTrailResponse
+from app.modules.trails.ai_generator import generate_trail
 from app.modules.badges.service import check_and_grant_badges
 
 router = APIRouter(
     prefix="/trails",
     tags=["Trails"]
 )
+
+
+@router.post("/generate", response_model=GenerateTrailResponse)
+def generate_trail_route(request: TrailRequest):
+    """Gera uma trilha de estudos personalizada com IA (Gemini) a partir do perfil."""
+    return generate_trail(request)
 
 
 @router.get("/")

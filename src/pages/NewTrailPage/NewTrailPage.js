@@ -757,6 +757,132 @@ export const PrimaryLink = styled(Link)`
   }
 `;
 
+export const GeneratedByTag = styled.span`
+  display: inline-block;
+  margin-bottom: 10px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: ${({ $ai }) =>
+    $ai ? "rgba(124, 58, 237, 0.18)" : "rgba(148, 163, 184, 0.16)"};
+  color: ${({ $ai }) => ($ai ? "#ddd6fe" : "#cbd5e1")};
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+`;
+
+export const ModuleGoal = styled.p`
+  color: #e2e8f0;
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 4px 0 8px;
+
+  strong {
+    color: #a7f3d0;
+    font-weight: 800;
+  }
+`;
+
+export const TopicList = styled.ul`
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 0;
+`;
+
+export const TopicTag = styled.li`
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(124, 58, 237, 0.12);
+  color: #ddd6fe;
+  font-size: 11px;
+  font-weight: 700;
+`;
+
+export const ContentList = styled.ul`
+  list-style: none;
+  display: grid;
+  gap: 5px;
+  margin: 0 0 8px;
+  padding: 0;
+`;
+
+export const ContentItem = styled.li`
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: #cbd5e1;
+
+  span {
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(34, 197, 94, 0.12);
+    color: #bbf7d0;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+
+  a {
+    color: #93c5fd;
+    text-decoration: none;
+  }
+
+  a:hover {
+    text-decoration: underline;
+  }
+`;
+
+export const ModuleProject = styled.p`
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  border-left: 3px solid rgba(34, 197, 94, 0.5);
+  border-radius: 6px;
+  background: rgba(34, 197, 94, 0.07);
+  color: #d1fae5;
+  font-size: 12px;
+  line-height: 1.5;
+
+  strong {
+    color: #6ee7b7;
+    font-weight: 800;
+  }
+`;
+
+export const FinalProjectCard = styled.div`
+  margin-top: 14px;
+  padding: 16px;
+  border: 1px solid rgba(124, 58, 237, 0.3);
+  border-radius: 18px;
+  background: rgba(124, 58, 237, 0.08);
+
+  h4 {
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 900;
+    margin-bottom: 6px;
+  }
+
+  p {
+    color: #cbd5e1;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+`;
+
+export const FinalProjectLabel = styled.span`
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(124, 58, 237, 0.2);
+  color: #ddd6fe;
+  font-size: 11px;
+  font-weight: 900;
+`;
+
 export const SecondaryLink = styled(Link)`
   min-height: 46px;
   width: 100%;

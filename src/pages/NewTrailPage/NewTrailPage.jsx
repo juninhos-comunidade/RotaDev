@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { generateTrail } from "../../services/api.js";
+import { saveTrail } from "../../services/trailStorage.js";
 import {
   Container,
   Layout,
@@ -61,7 +62,15 @@ import {
   ModuleNumber,
   ModuleContent,
   ModuleTitle,
-  ModuleText,
+  GeneratedByTag,
+  ModuleGoal,
+  TopicList,
+  TopicTag,
+  ContentList,
+  ContentItem,
+  ModuleProject,
+  FinalProjectCard,
+  FinalProjectLabel,
   PreviewActions,
   PrimaryLink,
   SecondaryLink,
@@ -203,8 +212,6 @@ const learningStyles = [
 ];
 
 export default function NewTrailPage() {
-  const navigate = useNavigate();
-
   const [formData, setFormData] = useState({
     goal: "",
     level: "",
@@ -217,6 +224,7 @@ export default function NewTrailPage() {
   const [errors, setErrors] = useState({});
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedTrail, setGeneratedTrail] = useState(null);
+  const [generatedBy, setGeneratedBy] = useState(null);
 
   const canGenerate = useMemo(() => {
     return (
@@ -302,41 +310,6 @@ export default function NewTrailPage() {
     return Object.keys(newErrors).length === 0;
   }
 
-  function createGeneratedTrail() {
-    const mainTech = formData.technologies[0];
-
-    return {
-      id: "nova-trilha-gerada",
-      title: `Trilha de ${mainTech} personalizada`,
-      description:
-        "Uma rota prática criada com base no seu objetivo, nível atual, tecnologias escolhidas e tempo disponível de estudo.",
-      level: levels.find((level) => level.value === formData.level)?.title,
-      studyTime: studyTimes.find((time) => time.value === formData.studyTime)
-        ?.title,
-      technologies: formData.technologies,
-      modules: [
-        {
-          title: "Base e fundamentos",
-          text: `Reforce os conceitos essenciais de ${formData.technologies
-            .slice(0, 3)
-            .join(", ")} antes de avançar para projetos maiores.`,
-        },
-        {
-          title: "Prática guiada",
-          text: "Resolva exercícios e pequenas tarefas para transformar teoria em domínio real.",
-        },
-        {
-          title: "Projeto aplicado",
-          text: "Construa um projeto prático conectado ao seu objetivo principal.",
-        },
-        {
-          title: "Refino e portfólio",
-          text: "Organize o projeto, documente no GitHub e prepare uma apresentação clara.",
-        },
-      ],
-    };
-  }
-
   async function handleGenerateTrail(event) {
     event.preventDefault();
 
@@ -345,27 +318,22 @@ export default function NewTrailPage() {
     try {
       setIsGenerating(true);
       setGeneratedTrail(null);
+      setGeneratedBy(null);
 
-      const requestData = {
-        ...formData,
-        userId: "authenticated-user-id",
-        createdAt: new Date().toISOString(),
-      };
+      // Chama o backend FastAPI, que gera a trilha com IA (Gemini).
+      const response = await generateTrail(formData);
 
-      console.log("Dados enviados para geração da trilha:", requestData);
+      setGeneratedTrail(response.trail);
+      setGeneratedBy(response.generated_by);
 
-      // Aqui futuramente você chama sua API/IA:
-      // const response = await generateTrail(requestData);
-
-      await new Promise((resolve) => setTimeout(resolve, 900));
-
-      setGeneratedTrail(createGeneratedTrail());
+      // Salva para que a trilha apareça no Dashboard do usuário.
+      saveTrail(response);
     } catch (error) {
       console.error(error);
 
       setErrors({
         general:
-          "Não foi possível gerar sua trilha agora. Tente novamente em instantes.",
+          "Não foi possível gerar sua trilha agora. Verifique se o servidor está ativo e tente novamente.",
       });
     } finally {
       setIsGenerating(false);
@@ -384,10 +352,7 @@ export default function NewTrailPage() {
 
     setErrors({});
     setGeneratedTrail(null);
-  }
-
-  function handleViewTrail() {
-    navigate("/trilhas/nova-trilha-gerada");
+    setGeneratedBy(null);
   }
 
   return (
@@ -736,7 +701,11 @@ export default function NewTrailPage() {
                 {generatedTrail && (
                   <PreviewCard>
                     <PreviewHeader>
-                      <Badge>Prévia gerada</Badge>
+                      <GeneratedByTag $ai={generatedBy === "ai"}>
+                        {generatedBy === "ai"
+                          ? "✨ Gerada com IA (Gemini)"
+                          : "⚙️ Modo demonstração (sem IA)"}
+                      </GeneratedByTag>
 
                       <PreviewTitle>{generatedTrail.title}</PreviewTitle>
 
@@ -744,26 +713,73 @@ export default function NewTrailPage() {
 
                       <PreviewMeta>
                         <span>{generatedTrail.level}</span>
-                        <span>{generatedTrail.studyTime}</span>
+                        <span>{generatedTrail.study_time}</span>
+                        <span>{generatedTrail.total_weeks} semanas</span>
                       </PreviewMeta>
                     </PreviewHeader>
 
                     <ModulesList>
-                      {generatedTrail.modules.map((module, index) => (
-                        <ModuleItem key={module.title}>
-                          <ModuleNumber>{index + 1}</ModuleNumber>
+                      {generatedTrail.modules.map((module) => (
+                        <ModuleItem key={module.week}>
+                          <ModuleNumber>S{module.week}</ModuleNumber>
 
                           <ModuleContent>
                             <ModuleTitle>{module.title}</ModuleTitle>
-                            <ModuleText>{module.text}</ModuleText>
+
+                            <ModuleGoal>
+                              <strong>Meta:</strong> {module.goal}
+                            </ModuleGoal>
+
+                            {module.topics?.length > 0 && (
+                              <TopicList>
+                                {module.topics.map((topic) => (
+                                  <TopicTag key={topic}>{topic}</TopicTag>
+                                ))}
+                              </TopicList>
+                            )}
+
+                            {module.contents?.length > 0 && (
+                              <ContentList>
+                                {module.contents.map((content) => (
+                                  <ContentItem key={content.title}>
+                                    <span>{content.type}</span>
+                                    {content.url ? (
+                                      <a
+                                        href={content.url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                      >
+                                        {content.title}
+                                      </a>
+                                    ) : (
+                                      content.title
+                                    )}
+                                  </ContentItem>
+                                ))}
+                              </ContentList>
+                            )}
+
+                            {module.project && (
+                              <ModuleProject>
+                                <strong>Projeto:</strong> {module.project}
+                              </ModuleProject>
+                            )}
                           </ModuleContent>
                         </ModuleItem>
                       ))}
                     </ModulesList>
 
+                    {generatedTrail.final_project && (
+                      <FinalProjectCard>
+                        <FinalProjectLabel>🎯 Projeto final</FinalProjectLabel>
+                        <h4>{generatedTrail.final_project.title}</h4>
+                        <p>{generatedTrail.final_project.description}</p>
+                      </FinalProjectCard>
+                    )}
+
                     <PreviewActions>
-                      <PrimaryLink as="button" type="button" onClick={handleViewTrail}>
-                        Ver trilha completa
+                      <PrimaryLink as="button" type="button" onClick={handleReset}>
+                        Gerar outra trilha
                       </PrimaryLink>
 
                       <SecondaryLink to="/dashboard">
