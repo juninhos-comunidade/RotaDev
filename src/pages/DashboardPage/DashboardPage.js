@@ -23,7 +23,7 @@ export const Layout = styled.div`
 `;
 
 export const Sidebar = styled.aside`
-  min-height: 100vh;
+  height: 100vh;
   padding: 28px;
   border-right: 1px solid rgba(148, 163, 184, 0.12);
   background: rgba(7, 11, 20, 0.74);
@@ -105,8 +105,47 @@ export const NavItem = styled(Link)`
 `;
 
 export const SidebarFooter = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
   @media (max-width: 1020px) {
-    display: none;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+    border-top: 1px solid rgba(148, 163, 184, 0.12);
+    padding-top: 16px;
+  }
+`;
+
+export const LogoutButton = styled.button`
+  margin-top: 8px;
+  width: 100%;
+  padding: 9px 16px;
+  background: transparent;
+  border: 1px solid rgba(248, 113, 113, 0.25);
+  border-radius: 10px;
+  color: #fca5a5;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+
+  &:hover {
+    background: rgba(248, 113, 113, 0.12);
+    border-color: rgba(248, 113, 113, 0.5);
+  }
+
+  @media (max-width: 1020px) {
+    margin-top: 0;
+    width: auto;
+    white-space: nowrap;
   }
 `;
 
@@ -118,6 +157,12 @@ export const UserMiniCard = styled.div`
   display: flex;
   align-items: center;
   gap: 12px;
+
+  @media (max-width: 1020px) {
+    padding: 8px 12px;
+    border: none;
+    background: transparent;
+  }
 `;
 
 export const Avatar = styled.div`
@@ -152,6 +197,10 @@ export const UserInfo = styled.div`
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+
+    @media (max-width: 600px) {
+      display: none;
+    }
   }
 `;
 
@@ -958,4 +1007,78 @@ export const EmptyText = styled.p`
   color: #bbf7d0;
   font-size: 13px;
   line-height: 1.6;
+`;
+
+export const TrailListContainer = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+  margin-bottom: 32px;
+`;
+
+export const TrailSelectorCard = styled.button`
+  text-align: left;
+  background: ${({ $active }) => $active ? "rgba(124, 58, 237, 0.16)" : "rgba(16, 24, 39, 0.58)"};
+  border: 1px solid ${({ $active }) => $active ? "rgba(124, 58, 237, 0.45)" : "rgba(148, 163, 184, 0.12)"};
+  border-radius: 20px;
+  padding: 20px;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  backdrop-filter: blur(12px);
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 4px;
+    height: 100%;
+    background: #7c3aed;
+    opacity: ${({ $active }) => $active ? 1 : 0};
+    transition: opacity 0.2s ease;
+  }
+
+  &:hover {
+    transform: translateY(-2px);
+    border-color: rgba(124, 58, 237, 0.4);
+    background: rgba(124, 58, 237, 0.08);
+    box-shadow: 0 10px 20px -10px rgba(124, 58, 237, 0.25);
+  }
+
+  &:focus {
+    outline: 3px solid rgba(167, 139, 250, 0.35);
+    outline-offset: 2px;
+  }
+`;
+
+export const TrailSelectorTitle = styled.h3`
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 800;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+`;
+
+export const TrailSelectorStatus = styled.span`
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: ${({ $active }) => $active ? "rgba(34, 197, 94, 0.16)" : "rgba(148, 163, 184, 0.12)"};
+  color: ${({ $active }) => $active ? "#4ade80" : "#94a3b8"};
+  display: inline-block;
+  margin-bottom: 12px;
+`;
+
+export const TrailSelectorMeta = styled.span`
+  display: block;
+  font-size: 12px;
+  color: #94a3b8;
 `;

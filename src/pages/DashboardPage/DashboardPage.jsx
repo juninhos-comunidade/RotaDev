@@ -1,6 +1,7 @@
-﻿import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext.jsx";
-import { loadTrail } from "../../services/trailStorage.js";
+import { getMyTrail, completeModule, getAllTrails, activateTrail, getUserInterests } from "../../services/api.js";
 import {
   Container,
   Layout,
@@ -12,6 +13,7 @@ import {
   UserMiniCard,
   Avatar,
   UserInfo,
+  LogoutButton,
   Main,
   Topbar,
   TopbarContent,
@@ -81,19 +83,22 @@ import {
   QuickAction,
   Toast,
   EmptyText,
+  TrailListContainer,
+  TrailSelectorCard,
+  TrailSelectorTitle,
+  TrailSelectorStatus,
+  TrailSelectorMeta,
 } from "./DashboardPage.js";
 
-// Converte a trilha gerada pela IA (salva no onboarding/nova trilha) para o
-// formato que o Dashboard exibe. Retorna null se não houver trilha salva.
-function mapStoredTrail(stored) {
-  const trail = stored?.trail;
 
+
+function mapBackendTrail(trail) {
   if (!trail || !Array.isArray(trail.modules)) {
     return null;
   }
 
   return {
-    id: "generated-trail",
+    id: trail.id,
     title: trail.title,
     description: trail.description,
     estimatedTime: `${trail.total_weeks} semanas`,
@@ -102,10 +107,11 @@ function mapStoredTrail(stored) {
     projects: trail.projects || [],
     finalProject: trail.final_project || null,
     steps: trail.modules.map((module) => ({
-      id: module.week,
+      id: module.id, 
+      label: module.week, 
       title: `Semana ${module.week} · ${module.title}`,
       meta: module.goal,
-      completed: false,
+      completed: module.completed,
     })),
   };
 }
@@ -216,11 +222,20 @@ const defaultProjects = [
 ];
 
 export default function DashboardPage() {
-  const { user: authUser } = useAuth();
+  const { user: authUser, logout } = useAuth();
+  const navigate = useNavigate();
+
+  async function handleLogout() {
+    await logout();
+    navigate("/login", { replace: true });
+  }
 
   const user = useMemo(() => {
     const displayName =
-      authUser?.displayName || authUser?.email?.split("@")[0] || "Dev";
+      authUser?.user_metadata?.display_name ||
+      authUser?.user_metadata?.full_name ||
+      authUser?.email?.split("@")[0] ||
+      "Dev";
 
     return {
       name: displayName,
@@ -229,22 +244,79 @@ export default function DashboardPage() {
     };
   }, [authUser]);
 
-  // Carrega a trilha gerada pela IA (se houver) uma única vez ao montar a página.
-  const storedTrail = useMemo(() => mapStoredTrail(loadTrail()), []);
-
-  const [trail, setTrail] = useState(storedTrail || defaultTrail);
+  const [trail, setTrail] = useState(defaultTrail);
+  const [interests, setInterests] = useState(defaultInterests);
+  const [projects, setProjects] = useState(defaultProjects);
+  const [hasServerTrail, setHasServerTrail] = useState(false);
   const [toast, setToast] = useState("");
   const [activeTab, setActiveTab] = useState("trilha");
+  const [userTrails, setUserTrails] = useState([]);
+  const [loadingTrails, setLoadingTrails] = useState(true);
 
-  const interests = useMemo(() => {
-    return storedTrail?.technologies?.length
-      ? storedTrail.technologies
-      : defaultInterests;
-  }, [storedTrail]);
+  async function loadTrailData() {
+    try {
+      const data = await getMyTrail();
+      const mapped = mapBackendTrail(data.trail);
 
-  const projects = useMemo(() => {
-    return storedTrail?.projects?.length ? storedTrail.projects : defaultProjects;
-  }, [storedTrail]);
+      let currentTechs = defaultInterests;
+      if (mapped) {
+        setTrail(mapped);
+        currentTechs = mapped.technologies?.length ? mapped.technologies : defaultInterests;
+        setProjects(mapped.projects?.length ? mapped.projects : defaultProjects);
+        setHasServerTrail(true);
+      } else {
+        setTrail(defaultTrail);
+        setInterests(defaultInterests);
+        setProjects(defaultProjects);
+        setHasServerTrail(false);
+      }
+
+      
+      try {
+        const interestsData = await getUserInterests();
+        if (interestsData.interesses && interestsData.interesses.length > 0) {
+          setInterests(interestsData.interesses.map((i) => i.tecnologia));
+        } else {
+          setInterests(currentTechs);
+        }
+      } catch (err) {
+        console.error("Falha ao carregar interesses do banco:", err);
+        setInterests(currentTechs);
+      }
+    } catch (error) {
+      console.error("Falha ao carregar a trilha:", error);
+    }
+  }
+
+  async function loadAllTrails() {
+    try {
+      setLoadingTrails(true);
+      const data = await getAllTrails();
+      setUserTrails(data.trails || []);
+    } catch (error) {
+      console.error("Falha ao carregar lista de trilhas:", error);
+    } finally {
+      setLoadingTrails(false);
+    }
+  }
+
+  useEffect(() => {
+    loadTrailData();
+    loadAllTrails();
+  }, []);
+
+  async function handleSelectTrail(trailId) {
+    try {
+      setToast("Carregando trilha selecionada...");
+      await activateTrail(trailId);
+      await loadTrailData();
+      await loadAllTrails();
+      setToast("Trilha ativada com sucesso!");
+    } catch (error) {
+      console.error("Falha ao ativar a trilha:", error);
+      setToast("Não foi possível mudar de trilha. Tente novamente.");
+    }
+  }
 
   const completedSteps = useMemo(() => {
     return trail.steps.filter((step) => step.completed).length;
@@ -291,45 +363,56 @@ export default function DashboardPage() {
     ];
   }, [completedSteps, progress]);
 
-  function handleCompleteStep(stepId) {
+  function toastForBadges(newBadges) {
+    const codes = (newBadges || []).map((badge) => badge.code);
+
+    if (codes.includes("trail_completed")) {
+      return "🏆 Badge desbloqueada: Rota Finalizada";
+    }
+    if (codes.includes("five_steps")) {
+      return "🔥 Badge desbloqueada: Dev Constante";
+    }
+    if (codes.includes("first_step")) {
+      return "🎉 Badge desbloqueada: Primeiro Passo";
+    }
+    return "Etapa concluída com sucesso!";
+  }
+
+  async function handleCompleteStep(stepId) {
     const selectedStep = trail.steps.find((step) => step.id === stepId);
 
     if (!selectedStep || selectedStep.completed) return;
 
-    const updatedSteps = trail.steps.map((step) => {
-      if (step.id === stepId) {
-        return {
-          ...step,
-          completed: true,
-        };
+    
+    const previousSteps = trail.steps;
+
+    
+    const optimisticSteps = trail.steps.map((step) =>
+      step.id === stepId ? { ...step, completed: true } : step,
+    );
+    setTrail((prevState) => ({ ...prevState, steps: optimisticSteps }));
+
+    
+    if (hasServerTrail) {
+      try {
+        const result = await completeModule(stepId);
+        const mapped = mapBackendTrail(result.trail);
+
+        if (mapped) {
+          setTrail(mapped);
+        }
+
+        setToast(toastForBadges(result.new_badges));
+      } catch (error) {
+        console.error(error);
+        
+        setTrail((prevState) => ({ ...prevState, steps: previousSteps }));
+        setToast("Não foi possível concluir a etapa. Tente novamente.");
       }
-
-      return step;
-    });
-
-    const newCompletedCount = updatedSteps.filter((step) => step.completed).length;
-    const newProgress = Math.round((newCompletedCount / updatedSteps.length) * 100);
-
-    setTrail((prevState) => ({
-      ...prevState,
-      steps: updatedSteps,
-    }));
-
-    if (newCompletedCount === 1) {
-      setToast("🎉 Badge desbloqueada: Primeiro Passo");
       return;
     }
 
-    if (newCompletedCount === 5) {
-      setToast("🔥 Badge desbloqueada: Dev Constante");
-      return;
-    }
-
-    if (newProgress === 100) {
-      setToast("🏆 Badge desbloqueada: Rota Finalizada");
-      return;
-    }
-
+    
     setToast("Etapa concluída com sucesso!");
   }
 
@@ -354,7 +437,7 @@ export default function DashboardPage() {
                 Dashboard
               </NavItem>
 
-              <NavItem to="/trilhas/nova">
+              <NavItem to="/new-trail">
                 Nova trilha
               </NavItem>
 
@@ -381,6 +464,10 @@ export default function DashboardPage() {
                 <span>{user.email}</span>
               </UserInfo>
             </UserMiniCard>
+
+            <LogoutButton type="button" onClick={handleLogout}>
+              ⏻ Sair
+            </LogoutButton>
           </SidebarFooter>
         </Sidebar>
 
@@ -398,6 +485,52 @@ export default function DashboardPage() {
             </TopbarActions>
           </Topbar>
 
+          <SectionHeader style={{ marginBottom: "16px" }}>
+            <SectionTitle>Suas trilhas de estudo</SectionTitle>
+            <SectionDescription>
+              Selecione uma trilha abaixo para carregar seu progresso e detalhes no dashboard.
+            </SectionDescription>
+          </SectionHeader>
+
+          <TrailListContainer>
+            {userTrails.length > 0 ? (
+              userTrails.map((t) => (
+                <TrailSelectorCard
+                  key={t.id}
+                  type="button"
+                  $active={t.is_active || (hasServerTrail && t.id === trail.id)}
+                  onClick={() => handleSelectTrail(t.id)}
+                >
+                  <TrailSelectorStatus $active={t.is_active || (hasServerTrail && t.id === trail.id)}>
+                    {t.is_active || (hasServerTrail && t.id === trail.id) ? "🎯 Ativa" : "Visualizar"}
+                  </TrailSelectorStatus>
+                  <TrailSelectorTitle>
+                    {t.title}
+                  </TrailSelectorTitle>
+                  <TrailSelectorMeta>
+                    Criada em: {t.created_at ? new Date(t.created_at).toLocaleDateString("pt-BR") : "Demo"}
+                  </TrailSelectorMeta>
+                </TrailSelectorCard>
+              ))
+            ) : (
+              <TrailSelectorCard
+                type="button"
+                $active={true}
+                onClick={() => {}}
+              >
+                <TrailSelectorStatus $active={true}>
+                  🎯 Ativa (Demonstração)
+                </TrailSelectorStatus>
+                <TrailSelectorTitle>
+                  {trail.title}
+                </TrailSelectorTitle>
+                <TrailSelectorMeta>
+                  Modo de Demonstração
+                </TrailSelectorMeta>
+              </TrailSelectorCard>
+            )}
+          </TrailListContainer>
+
           <WelcomeCard>
             <WelcomeContent>
               <Badge>Trilha ativa</Badge>
@@ -412,7 +545,7 @@ export default function DashboardPage() {
               </Subtitle>
 
               <HeroActions>
-                <PrimaryLink to="/trilhas/nova">
+                <PrimaryLink to="/new-trail">
                   Gerar nova trilha
                 </PrimaryLink>
 
@@ -513,7 +646,7 @@ export default function DashboardPage() {
                     {trail.steps.map((step) => (
                       <StepItem key={step.id} $completed={step.completed}>
                         <StepStatus $completed={step.completed}>
-                          {step.completed ? "✓" : step.id}
+                          {step.completed ? "✓" : (step.label ?? step.id)}
                         </StepStatus>
 
                         <StepContent>
@@ -665,7 +798,7 @@ export default function DashboardPage() {
                 </SectionHeader>
 
                 <QuickActions>
-                  <QuickAction to="/trilhas/nova">
+                  <QuickAction to="/new-trail">
                     + Criar nova trilha
                   </QuickAction>
 

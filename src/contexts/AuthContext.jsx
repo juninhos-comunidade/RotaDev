@@ -1,43 +1,46 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import {
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  signOut,
-  updateProfile,
-  onAuthStateChanged,
-  setPersistence,
-  browserLocalPersistence,
-  browserSessionPersistence,
-} from "firebase/auth";
-import { auth, googleProvider } from "../firebase/config.js";
+import { supabase } from "../lib/supabase.js";
+import { syncProfile } from "../services/api.js";
+
+
+async function safeSyncProfile(user) {
+  try {
+    const displayName =
+      user?.user_metadata?.display_name ||
+      user?.user_metadata?.full_name ||
+      null;
+    await syncProfile(displayName);
+  } catch (error) {
+    console.error("Falha ao sincronizar o perfil:", error);
+  }
+}
 
 const AuthContext = createContext(null);
 
-// Traduz os códigos de erro do Firebase para mensagens amigáveis em português.
-export function getAuthErrorMessage(error) {
-  const code = error?.code ?? "";
 
-  switch (code) {
-    case "auth/invalid-email":
-      return "E-mail inválido.";
-    case "auth/user-disabled":
-      return "Esta conta foi desativada.";
-    case "auth/user-not-found":
-    case "auth/wrong-password":
-    case "auth/invalid-credential":
-      return "E-mail ou senha incorretos.";
-    case "auth/email-already-in-use":
-      return "Este e-mail já está cadastrado.";
-    case "auth/weak-password":
-      return "A senha precisa ter pelo menos 6 caracteres.";
-    case "auth/popup-closed-by-user":
-      return "Janela do Google fechada antes de concluir o login.";
-    case "auth/too-many-requests":
-      return "Muitas tentativas. Tente novamente em instantes.";
-    default:
-      return "Algo deu errado. Tente novamente.";
+export function getAuthErrorMessage(error) {
+  const message = error?.message ?? "";
+
+  if (message.includes("Invalid login credentials")) {
+    return "E-mail ou senha incorretos.";
   }
+  if (message.includes("Email not confirmed")) {
+    return "Confirme seu e-mail antes de entrar.";
+  }
+  if (message.includes("User already registered")) {
+    return "Este e-mail já está cadastrado.";
+  }
+  if (message.includes("Password should be at least")) {
+    return "A senha precisa ter pelo menos 6 caracteres.";
+  }
+  if (message.includes("Unable to validate email address")) {
+    return "E-mail inválido.";
+  }
+  if (message.includes("Email rate limit exceeded")) {
+    return "Muitas tentativas. Tente novamente em instantes.";
+  }
+
+  return "Algo deu errado. Tente novamente.";
 }
 
 export function AuthProvider({ children }) {
@@ -45,47 +48,56 @@ export function AuthProvider({ children }) {
   const [isAuthLoading, setIsAuthLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
+    
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
       setIsAuthLoading(false);
     });
 
-    return unsubscribe;
+    
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        setUser(session?.user ?? null);
+      },
+    );
+
+    return () => subscription.unsubscribe();
   }, []);
 
   async function register({ name, email, password }) {
-    const credential = await createUserWithEmailAndPassword(
-      auth,
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
-    );
+      options: {
+        data: { display_name: name || null },
+      },
+    });
 
-    if (name) {
-      await updateProfile(credential.user, { displayName: name });
+    if (error) throw error;
+
+    if (data.user) {
+      await safeSyncProfile(data.user);
     }
 
-    return credential.user;
+    return data.user;
   }
 
-  async function login({ email, password, remember = true }) {
-    await setPersistence(
-      auth,
-      remember ? browserLocalPersistence : browserSessionPersistence,
-    );
+  async function login({ email, password }) {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
 
-    const credential = await signInWithEmailAndPassword(auth, email, password);
+    if (error) throw error;
 
-    return credential.user;
+    await safeSyncProfile(data.user);
+
+    return data.user;
   }
 
-  async function loginWithGoogle() {
-    const credential = await signInWithPopup(auth, googleProvider);
-
-    return credential.user;
-  }
-
-  function logout() {
-    return signOut(auth);
+  async function logout() {
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
   }
 
   const value = useMemo(
@@ -95,7 +107,6 @@ export function AuthProvider({ children }) {
       isAuthLoading,
       register,
       login,
-      loginWithGoogle,
       logout,
     }),
     [user, isAuthLoading],

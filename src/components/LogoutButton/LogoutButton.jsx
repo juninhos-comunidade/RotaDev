@@ -42,7 +42,7 @@ export default function LogoutButton() {
   const navigate = useNavigate();
   const { isAuthenticated, logout } = useAuth();
 
-  // Só mostra o botão quando há um usuário autenticado.
+  
   if (!isAuthenticated) {
     return null;
   }

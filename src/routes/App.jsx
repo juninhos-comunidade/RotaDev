@@ -5,14 +5,15 @@ import DashboardPage from "../pages/DashboardPage/DashboardPage.jsx";
 import HomePage from "../pages/HomePage/HomePage.jsx";
 import OnboardingPage from "../pages/OnboardingPage/OnboardingPage.jsx";
 import NewTrailPage from "../pages/NewTrailPage/NewTrailPage.jsx";
+import NotFoundPage from "../pages/NotFoundPage/NotFoundPage.jsx";
+import InteressesPage from "../pages/InteressesPage/InteressesPage.jsx";
+import BadgesPage from "../pages/BadgesPage/BadgesPage.jsx";
+import PerfilPage from "../pages/PerfilPage/PerfilPage.jsx";
 import ProtectedRoute from "./ProtectedRoute.jsx";
-import LogoutButton from "../components/LogoutButton/LogoutButton.jsx";
 
 export default function App() {
   return (
     <Router>
-      <LogoutButton />
-
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<LoginPage />} />
@@ -42,6 +43,32 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+        <Route
+          path="/interesses"
+          element={
+            <ProtectedRoute>
+              <InteressesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/badges"
+          element={
+            <ProtectedRoute>
+              <BadgesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/perfil"
+          element={
+            <ProtectedRoute>
+              <PerfilPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Router>
   );

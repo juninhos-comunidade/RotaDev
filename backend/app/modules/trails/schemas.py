@@ -2,7 +2,7 @@ from typing import Optional
 from pydantic import BaseModel, Field
 
 
-# ----- Entrada: perfil enviado pelo frontend -----
+
 
 class TrailRequest(BaseModel):
     goal: str = Field(..., description="Objetivo principal do usuário.")
@@ -19,7 +19,7 @@ class TrailRequest(BaseModel):
     )
 
 
-# ----- Saída: plano de estudos gerado -----
+
 
 class TrailContent(BaseModel):
     title: str = Field(..., description="Nome do conteúdo recomendado.")
@@ -111,3 +111,19 @@ class GenerateTrailResponse(BaseModel):
         description="Origem da geração: 'ai' (Gemini) ou 'fallback' (modo demonstração).",
     )
     trail: GeneratedTrail
+
+
+
+
+class OnboardingRequest(BaseModel):
+    level: Optional[str] = None
+    goal: Optional[str] = None
+    areas: list[str] = Field(default_factory=list)
+    technologies: list[str] = Field(default_factory=list)
+    study_time: Optional[str] = None
+    learning_style: Optional[str] = None
+    extra_context: Optional[str] = ""
+
+
+class ProfileSyncRequest(BaseModel):
+    display_name: Optional[str] = None

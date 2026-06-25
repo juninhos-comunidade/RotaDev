@@ -1,25 +1,4 @@
-/*import { Container, LeftPanel, RightPanel, Form, Button, ToRegister } from './StylesLoginPage.js';
-import { Link } from 'react-router-dom';
 
-export default function LoginPage() {
-  return (
-    <Container>
-      <LeftPanel>
-        <h1>Olá! Seja bem vindo de volta! 👋</h1>
-        <Form>
-          <input type="email" placeholder="Email" required/>
-          <input type="password" placeholder="Senha" required/>
-          <Button>Entrar</Button>
-        </Form>
-        <span><ToRegister to="/register">Ainda não tenho uma conta</ToRegister></span>
-      </LeftPanel>
-
-      <RightPanel>
-        
-      </RightPanel>
-    </Container>
-  );
-}*/
 
 import { useMemo, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -39,9 +18,6 @@ import {
   CardHeader,
   CardTitle,
   CardSubtitle,
-  GoogleButton,
-  GoogleIcon,
-  Divider,
   Form,
   FieldGroup,
   Label,
@@ -64,9 +40,9 @@ import {
 export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { login, loginWithGoogle } = useAuth();
+  const { login } = useAuth();
 
-  // Para onde redirecionar após o login (rota que o usuário tentou acessar, ou dashboard).
+  
   const redirectTo = location.state?.from?.pathname ?? "/dashboard";
 
   const [formData, setFormData] = useState({
@@ -148,23 +124,6 @@ export default function LoginPage() {
     }
   }
 
-  async function handleGoogleLogin() {
-    try {
-      setIsLoading(true);
-
-      await loginWithGoogle();
-
-      navigate(redirectTo, { replace: true });
-    } catch (error) {
-      console.error(error);
-
-      setErrors({
-        general: getAuthErrorMessage(error),
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  }
 
   return (
     <Container>
@@ -219,19 +178,6 @@ export default function LoginPage() {
                 Faça login para continuar de onde parou.
               </CardSubtitle>
             </CardHeader>
-
-            <GoogleButton
-              type="button"
-              onClick={handleGoogleLogin}
-              disabled={isLoading}
-            >
-              <GoogleIcon>G</GoogleIcon>
-              Entrar com Google
-            </GoogleButton>
-
-            <Divider>
-              <span>ou entre com e-mail</span>
-            </Divider>
 
             <Form onSubmit={handleSubmit}>
               {errors.general && (

@@ -6,7 +6,7 @@ export default function ProtectedRoute({ children }) {
   const location = useLocation();
 
   if (isAuthLoading) {
-    return null; // ou um spinner de carregamento
+    return null; 
   }
 
   if (!isAuthenticated) {

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../contexts/AuthContext.jsx";
 import { generateTrail } from "../../services/api.js";
-import { saveTrail } from "../../services/trailStorage.js";
 import {
   Container,
   Layout,
@@ -12,6 +13,7 @@ import {
   UserMiniCard,
   Avatar,
   UserInfo,
+  LogoutButton,
   Main,
   Topbar,
   TopbarContent,
@@ -75,12 +77,6 @@ import {
   PrimaryLink,
   SecondaryLink,
 } from "./NewTrailPage.js";
-
-const user = {
-  name: "Queiroz",
-  email: "queiroz@email.com",
-  avatar: "Q",
-};
 
 const goals = [
   {
@@ -212,6 +208,28 @@ const learningStyles = [
 ];
 
 export default function NewTrailPage() {
+  const { user: authUser, logout } = useAuth();
+  const navigate = useNavigate();
+
+  async function handleLogout() {
+    await logout();
+    navigate("/login", { replace: true });
+  }
+
+  const user = useMemo(() => {
+    const displayName =
+      authUser?.user_metadata?.display_name ||
+      authUser?.user_metadata?.full_name ||
+      authUser?.email?.split("@")[0] ||
+      "Dev";
+
+    return {
+      name: displayName,
+      email: authUser?.email || "",
+      avatar: displayName.charAt(0).toUpperCase(),
+    };
+  }, [authUser]);
+
   const [formData, setFormData] = useState({
     goal: "",
     level: "",
@@ -320,14 +338,12 @@ export default function NewTrailPage() {
       setGeneratedTrail(null);
       setGeneratedBy(null);
 
-      // Chama o backend FastAPI, que gera a trilha com IA (Gemini).
+      
       const response = await generateTrail(formData);
 
+      
       setGeneratedTrail(response.trail);
       setGeneratedBy(response.generated_by);
-
-      // Salva para que a trilha apareça no Dashboard do usuário.
-      saveTrail(response);
     } catch (error) {
       console.error(error);
 
@@ -364,7 +380,7 @@ export default function NewTrailPage() {
 
             <Nav>
               <NavItem to="/dashboard">Dashboard</NavItem>
-              <NavItem to="/trilhas/nova" $active>
+              <NavItem to="/new-trail" $active>
                 Nova trilha
               </NavItem>
               <NavItem to="/interesses">Interesses</NavItem>
@@ -382,6 +398,9 @@ export default function NewTrailPage() {
                 <span>{user.email}</span>
               </UserInfo>
             </UserMiniCard>
+            <LogoutButton type="button" onClick={handleLogout}>
+              ⏻ Sair
+            </LogoutButton>
           </SidebarFooter>
         </Sidebar>
 

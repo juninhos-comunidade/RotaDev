@@ -23,7 +23,7 @@ export const Layout = styled.div`
 `;
 
 export const Sidebar = styled.aside`
-  min-height: 100vh;
+  height: 100vh;
   padding: 28px;
   border-right: 1px solid rgba(148, 163, 184, 0.12);
   background: rgba(7, 11, 20, 0.74);
@@ -105,8 +105,47 @@ export const NavItem = styled(Link)`
 `;
 
 export const SidebarFooter = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
   @media (max-width: 1020px) {
-    display: none;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+    border-top: 1px solid rgba(148, 163, 184, 0.12);
+    padding-top: 16px;
+  }
+`;
+
+export const LogoutButton = styled.button`
+  margin-top: 8px;
+  width: 100%;
+  padding: 9px 16px;
+  background: transparent;
+  border: 1px solid rgba(248, 113, 113, 0.25);
+  border-radius: 10px;
+  color: #fca5a5;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+
+  &:hover {
+    background: rgba(248, 113, 113, 0.12);
+    border-color: rgba(248, 113, 113, 0.5);
+  }
+
+  @media (max-width: 1020px) {
+    margin-top: 0;
+    width: auto;
+    white-space: nowrap;
   }
 `;
 
@@ -118,6 +157,12 @@ export const UserMiniCard = styled.div`
   display: flex;
   align-items: center;
   gap: 12px;
+
+  @media (max-width: 1020px) {
+    padding: 8px 12px;
+    border: none;
+    background: transparent;
+  }
 `;
 
 export const Avatar = styled.div`
@@ -152,6 +197,10 @@ export const UserInfo = styled.div`
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+
+    @media (max-width: 600px) {
+      display: none;
+    }
   }
 `;
 

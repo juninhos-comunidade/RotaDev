@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { generateTrail } from "../../services/api.js";
-import { saveTrail } from "../../services/trailStorage.js";
+import { generateTrail, saveOnboarding } from "../../services/api.js";
 import {
   Container,
   Content,
@@ -404,7 +403,7 @@ export default function OnboardingPage() {
       setIsGenerating(true);
       setSubmitError("");
 
-      // Monta as áreas de interesse para enriquecer o contexto enviado à IA.
+      
       const areaLabels = getSelectedLabels("areas");
       const techLabels = getSelectedLabels("technologies");
 
@@ -415,7 +414,7 @@ export default function OnboardingPage() {
         .filter(Boolean)
         .join(" ");
 
-      // Converte os códigos do onboarding em rótulos legíveis para a IA.
+      
       const formData = {
         goal: getSelectedLabels("goal")[0] || answers.goal,
         level: getSelectedLabels("level")[0] || answers.level,
@@ -425,9 +424,14 @@ export default function OnboardingPage() {
         extraContext,
       };
 
-      const response = await generateTrail(formData);
+      
+      try {
+        await saveOnboarding(answers);
+      } catch (error) {
+        console.error("Falha ao salvar o onboarding:", error);
+      }
 
-      saveTrail(response);
+      await generateTrail(formData);
 
       navigate("/dashboard", { replace: true });
     } catch (error) {
